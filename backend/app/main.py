@@ -1,5 +1,12 @@
+import logging
+from uuid import UUID
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import FastAPI, HTTPException, UploadFile, File, Response, Depends
+from fastapi.responses import JSONResponse
+import psycopg
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from backend.app.schemas import (
     UserCreate,
     Media,
@@ -51,15 +58,33 @@ from backend.app.workspaces import (
 )
 
 from backend.app.auth import TokenResponse, create_access_token, get_current_user
-from psycopg.errors import UniqueViolation, ForeignKeyViolation
-from uuid import UUID
 
 # load env variables
-from dotenv import load_dotenv
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 # start fastapi (backend) application
 app = FastAPI()
+
+
+@app.exception_handler(psycopg.OperationalError)
+def handle_db_operational_error(_request: Request, exc: psycopg.OperationalError):
+    logger.warning("Database connection error: %s", exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database is temporarily unavailable. Please try again later."},
+    )
+
+
+@app.exception_handler(psycopg.Error)
+def handle_db_error(_request: Request, exc: psycopg.Error):
+    logger.exception("Unhandled database error: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "A database error occurred. Please try again."},
+    )
+
 
 # middleware call
 app.add_middleware(
@@ -75,6 +100,11 @@ app.add_middleware(
 @app.get("/")
 def root():
     return {"message": "SIFT's backend is running!"}
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
 
 # media endpoints
 @app.post("/media", response_model=Media, status_code=201)

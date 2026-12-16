@@ -60,3 +60,7 @@ CREATE TABLE IF NOT EXISTS strokes(
 );
 
 CREATE INDEX IF NOT EXISTS strokes_workspace_index ON strokes(workspace_id);
+CREATE INDEX IF NOT EXISTS workspaces_user_updated_idx ON workspaces(user_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS pins_workspace_created_idx ON pins(workspace_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS quick_notes_workspace_created_idx ON quick_notes(workspace_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS pins_media_id_idx ON pins(media_id) WHERE media_id IS NOT NULL;
