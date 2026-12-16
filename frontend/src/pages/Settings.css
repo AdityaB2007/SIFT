@@ -42,16 +42,18 @@
     box-shadow: 0 8px 24px rgba(23, 47, 77, 0.16);
 }
 
-.settings-window a {
-    display: block;
-    text-align: center;
+.settings-window .settings-back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     text-decoration: none;
-    color: #172F4D;
+    color: var(--sift-navy);
     font-size: 14px;
     font-weight: 600;
 }
 
-.settings-window a:hover{
+.settings-window .settings-back-link:hover {
     text-decoration: underline;
 }
 
@@ -74,13 +76,23 @@
     margin: 0;
     font-size: 20px;
     font-weight: 700;
-    color: #172F4D;
+    color: var(--sift-navy);
 }
 
 .settings-section p {
     margin: 0;
     font-size: 13px;
-    color: #5a6577;
+    color: var(--sift-muted);
+}
+
+.settings-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sift-navy);
 }
 
 .settings-section form {
@@ -93,74 +105,120 @@
 .settings-section label {
     display: flex;
     flex-direction: column;
-    color: #172F4D;
+    color: var(--sift-navy);
     gap: 6px;
     font-size: 13px;
     font-weight: 700;
 }
 
 .settings-section input {
-    background-color: #FFFFFF;
-    color: #172F4D;
+    background-color: var(--sift-surface);
+    color: var(--sift-navy);
     outline: none;
     width: 100%;
     box-sizing: border-box;
     padding: 10px 12px;
     border: 1px solid #cfc8bc;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 14px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .settings-section input:focus {
-    border-color: #527FAE;
+    border-color: var(--sift-blue);
     box-shadow: 0 0 0 3px rgba(82, 127, 174, 0.2);
 }
 
-.settings-section button {
+.settings-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.settings-password-wrap input {
+    padding-right: 40px;
+}
+
+.settings-password-toggle {
+    position: absolute;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--sift-muted);
     cursor: pointer;
-    background-color: #527FAE;
-    color: #F7F3ED;
+}
+
+.settings-password-toggle:hover {
+    color: var(--sift-navy);
+    background-color: rgba(23, 47, 77, 0.08);
+}
+
+.settings-submit-btn {
+    cursor: pointer;
+    background-color: var(--sift-blue);
+    color: var(--sift-cream);
     margin-top: 4px;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     padding: 10px 16px;
     font-size: 14px;
     font-weight: 600;
     transition: background-color 0.15s ease;
 }
 
-.settings-section button:hover {
-    background-color: #3f6894;
+.settings-submit-btn:hover:not(:disabled) {
+    background-color: var(--sift-blue-dark);
 }
 
-.settings-section button:disabled {
+.settings-submit-btn:disabled {
     cursor: not-allowed;
     opacity: 0.6;
 }
 
 .settings-section .success {
-    background-color: #dcfce7;
-    color: #15803d;
+    background-color: var(--sift-success-bg);
+    color: var(--sift-success);
     font-size: 13px;
     font-weight: 500;
-    border: 1px solid #bbf7d0;
-    border-radius: 6px;
+    border: 1px solid var(--sift-success-border);
+    border-radius: var(--radius-sm);
     padding: 10px 12px;
 }
 
 .settings-section .error {
-    background-color: #fee2e2;
-    color: #b91c1c;
+    background-color: var(--sift-danger-bg);
+    color: var(--sift-danger);
     font-size: 13px;
     font-weight: 500;
-    border: 1px solid #fecaca;
-    border-radius: 6px;
+    border: 1px solid var(--sift-danger-border);
+    border-radius: var(--radius-sm);
     padding: 10px 12px;
 }
 
 .settings-container .header .text {
-    font-size: 42px;
+    font-size: 40px;
     font-weight: 700;
-    color: #172F4D;
+    color: var(--sift-navy);
     margin: 0;
+}
+
+@media (max-width: 520px) {
+    .settings-container {
+        padding: 24px 12px;
+    }
+
+    .settings-window {
+        padding: 24px 18px;
+    }
+
+    .settings-container .header .text {
+        font-size: 32px;
+    }
 }
