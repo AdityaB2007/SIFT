@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom"
-import { url, useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
+import { API_BASE_URL } from "../lib/api";
 import "./MyBoardsMenu.css";
 
 export function MyBoardsMenu() {
@@ -23,7 +24,7 @@ export function MyBoardsMenu() {
         }
         setIsCreating(true);
         try{
-            const response = await fetch(`${url}/workspaces`, {
+            const response = await fetch(`${API_BASE_URL}/workspaces`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

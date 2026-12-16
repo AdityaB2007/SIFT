@@ -3,7 +3,8 @@ import type { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPoi
 import { useNavigate, useParams } from 'react-router-dom';
 import { WorkspaceToolbar } from '../components/WorkspaceToolBar';
 import type { Tool } from '../components/WorkspaceToolBar'
-import { url, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { API_BASE_URL } from '../lib/api';
 import './Workspace.css';
 
 //====TYPES====
@@ -148,7 +149,7 @@ export function Workspace() {
             setWorkspaceLoading(true);
             setWorkspaceError(null);
             try {
-                const response = await fetch(`${url}/workspaces/${workspaceId}`, {
+                const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}`, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -183,7 +184,7 @@ export function Workspace() {
             setQuickNotesLoading(true);
             setQuickNotesError(null);
             try {
-                const response = await fetch(`${url}/workspaces/${workspaceId}/quick-notes`, {
+                const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/quick-notes`, {
                     headers: {Authorization: `Bearer ${token}`},
                 });
                 if (!response.ok) {
@@ -206,7 +207,7 @@ export function Workspace() {
             setMediaError(null); //clear old errors
 
             try{
-                const response = await fetch(`${url}/media`); //ask backend
+                const response = await fetch(`${API_BASE_URL}/media`); //ask backend
                 if(!response.ok){ //if it answers wrong or fails
                     throw new Error('failed to fetch');
                 }
@@ -226,7 +227,7 @@ export function Workspace() {
     // creates a blank quick note and adds it to the array
     const addQuickNote = async () => {
         if(!workspaceId || !token) return;
-        const response = await fetch(`${url}/workspaces/${workspaceId}/quick-notes`, {
+        const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/quick-notes`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`},
             body: JSON.stringify({ text: '' })
@@ -253,7 +254,7 @@ export function Workspace() {
 
     // saves the edited note to db after user leaves textarea
     const saveQuickNote = async (id: number, text: string) => {
-        const response = await fetch(`${url}/quick-notes/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/quick-notes/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`},
             body: JSON.stringify({ text: text })
@@ -265,7 +266,7 @@ export function Workspace() {
 
     // deletes from both db and page the selected note
     const deleteQuickNote = async (id: number) => {
-        const response = await fetch(`${url}/quick-notes/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/quick-notes/${id}`, {
             method: 'DELETE',
             headers: {Authorization: `Bearer ${token}`},
         });
@@ -297,7 +298,7 @@ export function Workspace() {
             return(
                 <div className="pin-media">
                     <img
-                        src={`${url}/media/${mediaItem.id}`}
+                        src={`${API_BASE_URL}/media/${mediaItem.id}`}
                         alt={mediaItem.filename}
                         className="pin-image"
                         draggable={false}
@@ -320,7 +321,7 @@ export function Workspace() {
                         draggable={false}
                     >
                         {mediaItem.filename}</div>
-                    <iframe src={`${url}/media/${mediaItem.id}`} title={mediaItem.filename} />
+                    <iframe src={`${API_BASE_URL}/media/${mediaItem.id}`} title={mediaItem.filename} />
                 </div>
             );
         }
@@ -331,7 +332,7 @@ export function Workspace() {
                     <strong>{mediaItem.filename}</strong>
                     <div>
                         <a 
-                            href={`${url}/media/${mediaItem.id}`}
+                            href={`${API_BASE_URL}/media/${mediaItem.id}`}
                             target="_blank"
                             rel="noreferrer"
                             draggable={false}
@@ -384,7 +385,7 @@ export function Workspace() {
         }
         setWorkspaceError(null);
         try {
-            const response = await fetch(`${url}/workspaces/${workspaceId}/pins`, {
+            const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/pins`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -425,7 +426,7 @@ export function Workspace() {
         formData.append('file', file);
 
         try{
-            const response = await fetch(`${url}/media`, {
+            const response = await fetch(`${API_BASE_URL}/media`, {
                 method: 'POST',
                 body: formData,
             });
@@ -467,7 +468,7 @@ export function Workspace() {
         if (!selectedPinId || !canAddPin || !token) return;
         setWorkspaceError(null);
         try{
-            const response = await fetch(`${url}/pins/${selectedPinId}`, {
+            const response = await fetch(`${API_BASE_URL}/pins/${selectedPinId}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -502,7 +503,7 @@ export function Workspace() {
 
         setWorkspaceError(null);
         try{
-            const response = await fetch(`${url}/pins/${pinId}`, {
+            const response = await fetch(`${API_BASE_URL}/pins/${pinId}`, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -534,7 +535,7 @@ export function Workspace() {
         setWorkspaceError(null);
 
         try{
-            const ocr_response = await fetch(`${url}/media/${pin.media_id}/ocr`, {
+            const ocr_response = await fetch(`${API_BASE_URL}/media/${pin.media_id}/ocr`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -553,7 +554,7 @@ export function Workspace() {
                 return;
             }
 
-            const response = await fetch(`${url}/workspaces/${workspaceId}/pins`, {
+            const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/pins`, {
                 method: "POST",
                 headers:{
                     "Content-Type": "application/json",
@@ -637,7 +638,7 @@ export function Workspace() {
     const persistPinLayout = async (pinId: string, updates: Partial<Pin>) => {
         if(!token) return; // as always user needs to be signed in
         try {
-            const response = await fetch(`${url}/pins/${pinId}`, {
+            const response = await fetch(`${API_BASE_URL}/pins/${pinId}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -819,7 +820,7 @@ export function Workspace() {
         if(points.length < 2 || !workspaceId || !token) return;
 
         try{
-            const response = await fetch(`${url}/workspaces/${workspaceId}/strokes`, {
+            const response = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/strokes`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -846,7 +847,7 @@ export function Workspace() {
         setStrokes((prev) => prev.filter((s) => s.id !== strokeId));
 
         try{
-            const response = await fetch(`${url}/strokes/${strokeId}`, {
+            const response = await fetch(`${API_BASE_URL}/strokes/${strokeId}`, {
                 method: "DELETE",
                 headers: {Authorization: `Bearer ${token}` },
             });

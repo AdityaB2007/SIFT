@@ -75,3 +75,28 @@
 .home-profile-container button.profile-menu-option:hover {
   background-color: #fee2e2;
 }
+
+/* session verification loading view */
+.auth-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - var(--navbar-height));
+  background-color: var(--sift-cream);
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.auth-loading-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  background-color: var(--sift-surface);
+  border: 1px solid var(--sift-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  color: var(--sift-navy);
+  font-size: 15px;
+  font-weight: 600;
+}

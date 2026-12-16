@@ -2,7 +2,8 @@ import './Settings.css'
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { url, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { API_BASE_URL } from '../lib/api';
 
 export const Settings = () => {
     const { token, setUser } = useAuth();
@@ -38,7 +39,7 @@ export const Settings = () => {
         }
         const fetchProfile = async () => {
             try {
-                const response = await fetch(`${url}/users/me`, {
+                const response = await fetch(`${API_BASE_URL}/users/me`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -72,7 +73,7 @@ export const Settings = () => {
         }
         setIsSavingProfile(true);
         try {
-            const response = await fetch(`${url}/users/me`, {
+            const response = await fetch(`${API_BASE_URL}/users/me`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -117,7 +118,7 @@ export const Settings = () => {
         }
         setIsSavingPassword(true);
         try {
-            const response = await fetch(`${url}/users/me/password`, {
+            const response = await fetch(`${API_BASE_URL}/users/me/password`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { url, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { API_BASE_URL } from '../lib/api';
 import './Login.css';
 
 //extract error message from API
@@ -35,7 +36,7 @@ export const Login = () => {
         setIsSubmitting(true);
 
         try {
-            const response = await fetch(`${url}/login`, {
+            const response = await fetch(`${API_BASE_URL}/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json"},
                 body: JSON.stringify({

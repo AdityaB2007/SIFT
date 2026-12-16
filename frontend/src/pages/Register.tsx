@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import './Register.css'
 import { Link, useNavigate } from 'react-router-dom';
-import { url } from '../context/AuthContext';
+import { API_BASE_URL } from '../lib/api';
 
 //extract error message from API
 const extractErrorMsg = (data: unknown, fallback: string): string => {
@@ -41,7 +41,7 @@ export const Register = () => {
 
         setIsSubmitting(true);
         try {
-            const response = await fetch(`${url}/register`, {
+            const response = await fetch(`${API_BASE_URL}/register`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

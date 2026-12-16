@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { url, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { API_BASE_URL } from '../lib/api';
 import './Home.css';
 
 type WorkspaceSummary = {
@@ -32,7 +33,7 @@ export function Home(){
       setError(null);
 
       try{
-        const response = await fetch(`${url}/workspaces`, {
+        const response = await fetch(`${API_BASE_URL}/workspaces`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -79,7 +80,7 @@ export function Home(){
     setError(null);
 
     try {
-      const response = await fetch(`${url}/workspaces`, {
+      const response = await fetch(`${API_BASE_URL}/workspaces`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -113,7 +114,7 @@ export function Home(){
     setError(null);
 
     try {
-      const response = await fetch(`${url}/workspaces/${boardId}`, {
+      const response = await fetch(`${API_BASE_URL}/workspaces/${boardId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,

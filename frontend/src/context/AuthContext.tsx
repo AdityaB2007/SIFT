@@ -1,89 +1,81 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { API_BASE_URL, AUTH_TOKEN_KEY } from "../lib/api";
+import { AuthContext, type User } from "./useAuth";
 
-export const url = "http://127.0.0.1:8000";
-export const key = "sift_access_token"
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [token, setToken] = useState<string | null>(() =>
+    localStorage.getItem(AUTH_TOKEN_KEY)
+  );
+  const [user, setUser] = useState<User | null>(null);
+  const [resolvedToken, setResolvedToken] = useState<string | null>(null);
 
-export interface User {
-    id: string;
-    username: string;
-    email: string;
-}
+  useEffect(() => {
+    if (!token || (user !== null && resolvedToken === token)) {
+      return;
+    }
 
-interface AuthContextValue {
-    user: User | null;
-    token: string | null;
-    isLoading: boolean;
-    login: (newToken: string, newUser: User) => void;
-    logout: () => void;
-    setUser: (user: User | null) => void;
-}
+    const controller = new AbortController();
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+    const fetchCurrUser = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/users/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          signal: controller.signal,
+        });
 
-export const AuthProvider = ({ children } : { children: ReactNode }) => {
-    const [token, setToken] = useState<string|null>(() => localStorage.getItem(key));
-    const [user, setUser] = useState<User|null>(null);
-    // load ONLY when token actually exists so that protected routes wait for
-    // fastapi validation instead of flashing a redirect
-    const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(localStorage.getItem(key)));
-
-    useEffect(() => {
-        if(!token) {
-            setUser(null);
-            setIsLoading(false);
-            return;
+        // clean out expired or invalid tokens from localStorage
+        // this way, the app cleanly resets to logged out state
+        if (!response.ok) {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          setToken(null);
+          setUser(null);
+          setResolvedToken(null);
+          return;
         }
-        const fetchCurrUser = async() => {
-            try {
-                const response = await fetch(`${url}/users/me`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                
-                // clean out expired or invalid tokens from localStorage
-                // this way, the app cleanly resets to logged out state
-                if(!response.ok) {
-                    localStorage.removeItem(key);
-                    setToken(null);
-                    setUser(null);
-                    return;
-                }
-                const data: User = await response.json();
-                setUser(data);
-            } catch {
-                setUser(null);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchCurrUser();
-    }, [token]);
-
-    const logout = () => {
-        localStorage.removeItem(key);
-        setToken(null);
+        const data: User = await response.json();
+        setUser(data);
+        setResolvedToken(token);
+      } catch {
+        if (controller.signal.aborted) {
+          return;
+        }
         setUser(null);
+        setResolvedToken(token);
+      }
     };
 
-    const login = (newToken: string, newUser: User) => {
-        localStorage.setItem(key, newToken);
-        setUser(newUser);
-        setToken(newToken);
+    fetchCurrUser();
+
+    return () => {
+      controller.abort();
     };
+  }, [token, user, resolvedToken]);
 
-    return (
-        <AuthContext.Provider
-            value={{ user, token, isLoading, login, logout, setUser }}
-        >
-            {children}
-        </AuthContext.Provider>
-    );
-};
+  const logout = useCallback(() => {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+    setResolvedToken(null);
+  }, []);
 
-export const useAuth = (): AuthContextValue => {
-    const context = useContext(AuthContext);
-    if (context === undefined) throw new Error("Error: useAuth must be used within an AuthProvider.");
-    return context;
+  const login = useCallback((newToken: string, newUser: User) => {
+    localStorage.setItem(AUTH_TOKEN_KEY, newToken);
+    setUser(newUser);
+    setResolvedToken(newToken);
+    setToken(newToken);
+  }, []);
+
+  const activeUser = token ? user : null;
+  const isLoading = Boolean(token) && user === null && resolvedToken !== token;
+
+  return (
+    <AuthContext.Provider
+      value={{ user: activeUser, token, isLoading, login, logout, setUser }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
