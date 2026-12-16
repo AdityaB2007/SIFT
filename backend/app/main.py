@@ -177,7 +177,7 @@ async def extract_text_endpoint(media_id: UUID):
 def create_workspace_endpoint(workspace: WorkspaceCreate, current_user: UserResponse = Depends(get_current_user)):
     name_cleaned = workspace.name.strip()
     if not name_cleaned:
-        raise HTTPException(status_code=400, detail="Warning: Workspace name cannot be blank.")
+        raise HTTPException(status_code=400, detail="Workspace name cannot be blank.")
     return create_workspace(current_user.id, name_cleaned)
 
 @app.get("/workspaces", response_model=list[WorkspaceSummary])
@@ -188,24 +188,24 @@ def get_workspaces_endpoint(current_user: UserResponse = Depends(get_current_use
 def get_workspace_endpoint(workspace_id: UUID, current_user: UserResponse = Depends(get_current_user)):
     workspace = get_workspace(workspace_id, current_user.id)
     if workspace is None:
-        raise HTTPException(status_code=404, detail="Warning: Workspace not found.")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return workspace
 
 @app.patch("/workspaces/{workspace_id}", response_model=WorkspaceSummary)
 def update_workspace_endpoint(workspace_id: UUID, update: WorkspaceUpdate, current_user: UserResponse = Depends(get_current_user)):
     name_cleaned = update.name.strip()
     if not name_cleaned:
-        raise HTTPException(status_code=400, detail="Warning: Workspace name cannot be blank.")
+        raise HTTPException(status_code=400, detail="Workspace name cannot be blank.")
     updated = update_workspace(workspace_id, current_user.id, name_cleaned)
     if updated is None:
-        raise HTTPException(status_code=404, detail="Error: Workspace not found.")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return updated
 
 @app.delete("/workspaces/{workspace_id}")
 def delete_workspace_endpoint(workspace_id: UUID, current_user: UserResponse = Depends(get_current_user)):
     deleted = delete_workspace(workspace_id, current_user.id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Error: Workspace not found.")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return {"message": "Workspace deleted successfully."}
 
 # pin endpoints
@@ -214,45 +214,44 @@ def create_pin_endpoint(workspace_id: UUID, pin: PinCreate, current_user: UserRe
     try:
         created = create_pin(workspace_id, current_user.id, pin)
     except ForeignKeyViolation:
-        raise HTTPException(status_code=404, detail="Error: Media not found.")
+        raise HTTPException(status_code=404, detail="Media not found.")
     if created is None:
-        raise HTTPException(status_code=404, detail="Error: Workspace not found.")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return created
 
-#pin endpoints
 @app.patch("/pins/{pin_id}", response_model=Pin)
 def update_pin_endpoint(pin_id: UUID, update: PinUpdate, current_user: UserResponse = Depends(get_current_user)):
     try:
         updated = update_pin(pin_id, current_user.id, update)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error:" + str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     except ForeignKeyViolation:
-        raise HTTPException(status_code=404, detail="Error: Media not found.")
+        raise HTTPException(status_code=404, detail="Media not found.")
     if updated is None:
-        raise HTTPException(status_code=404, detail="Error: Pin not found.")
+        raise HTTPException(status_code=404, detail="Pin not found.")
     return updated
 
 @app.delete("/pins/{pin_id}")
 def delete_pin_endpoint(pin_id: UUID, current_user: UserResponse = Depends(get_current_user)):
     deleted = delete_pin(pin_id, current_user.id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Error: Pin not found.")
+        raise HTTPException(status_code=404, detail="Pin not found.")
     return {"message": "Pin deleted successfully."}
 
-#drawing endpoints
+# drawing endpoints
 @app.post("/workspaces/{workspace_id}/strokes", response_model=Stroke, status_code=201)
 def create_stroke_endpoint(workspace_id: UUID, stroke: StrokeCreate, current_user: UserResponse = Depends(get_current_user)):
     created = create_stroke(workspace_id, current_user.id, stroke)
     if created is None:
-        raise HTTPException(status_code=404, detail="workspace not found")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return created
 
 @app.delete("/strokes/{stroke_id}")
 def delete_stroke_endpoint(stroke_id: UUID, current_user: UserResponse = Depends(get_current_user)):
     deleted = delete_stroke(stroke_id, current_user.id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="stroke not found")
-    return{"message": "stroke delted successfully"}
+        raise HTTPException(status_code=404, detail="Stroke not found.")
+    return {"message": "Stroke deleted successfully."}
 
 #registration
 @app.post("/register", response_model=UserResponse, status_code=201)
@@ -324,23 +323,26 @@ def update_user_password_endpoint(payload: PasswordChange, current_user: UserRes
 def create_quick_note_endpoint(workspace_id: UUID, note: QuickNoteCreate, current_user: UserResponse = Depends(get_current_user)):
     created = create_quick_note(workspace_id, current_user.id, note.text)
     if created is None:
-        raise HTTPException(status_code=404, detail="workspace not found")
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     return created
 
 @app.get("/workspaces/{workspace_id}/quick-notes", response_model=list[QuickNote])
 def get_quick_notes_endpoint(workspace_id: UUID, current_user: UserResponse = Depends(get_current_user)):
-    return get_quick_notes(workspace_id, current_user.id)
+    notes = get_quick_notes(workspace_id, current_user.id)
+    if notes is None:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    return notes
 
 @app.put("/quick-notes/{note_id}", response_model=QuickNote)
 def update_quick_note_endpoint(note_id: int, update: QuickNoteUpdate, current_user: UserResponse = Depends(get_current_user)):
     note = update_quick_note(note_id, current_user.id, update.text)
     if note is None:
-        raise HTTPException(status_code=404, detail="Error: Quick Note not found.")
+        raise HTTPException(status_code=404, detail="Quick Note not found.")
     return note
 
 @app.delete("/quick-notes/{note_id}")
 def delete_quick_note_endpoint(note_id: int, current_user: UserResponse = Depends(get_current_user)):
     deleted = delete_quick_note(note_id, current_user.id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Error: Quick Note not found.")
-    return {"message": "Confirmed: Quick Note deleted successfully."}
+        raise HTTPException(status_code=404, detail="Quick Note not found.")
+    return {"message": "Quick Note deleted successfully."}
