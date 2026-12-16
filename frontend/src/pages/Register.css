@@ -10,87 +10,167 @@
     min-height: calc(100vh - var(--navbar-height));
     padding: 24px 16px;
     box-sizing: border-box;
-    background-size: cover;
 }
 
-/* Note: The background image had to be put on no repeat and 100% 100% size for it-
-to be formatted properly. */
 .register-container::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-image: url('../assets/RegisterBackground.jpg');
     background-color: #dcb9a4f0;
-    background-blend-mode:soft-light;
-    background-size: 100% 100%;
+    background-blend-mode: soft-light;
+    background-size: cover;
     background-repeat: no-repeat;
     background-position: center;
     filter: brightness(1.1) saturate(0.8);
     z-index: -1;
 }
 
-/*page heading*/
-.header .text{
-    font-size: 50px;
-    font-weight: 700;
-    line-height: 1.2;
-    color:#172F4D;
-}
-
-.registration-form{
-    width: 340px;
-    max-width: 90vw;
+.registration-form {
+    width: 100%;
+    max-width: 410px;
     box-sizing: border-box;
-    min-height: 200px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-    padding: 24px;
-    background-color: #F7F3ED;
-    border-radius: 8px;
+    gap: 16px;
+    padding: 32px 28px;
+    background-color: var(--sift-cream);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
 }
 
-.inputs{
+.register-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--sift-navy);
+}
+
+.register-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--sift-muted);
+}
+
+.inputs {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
 }
 
-.inputs input{
+.register-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.register-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sift-navy);
+}
+
+.register-field input {
     width: 100%;
-    background-color: #fff;
-    padding: 8px 8px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    font-size: 12px;
+    background-color: var(--sift-surface);
+    color: var(--sift-navy);
+    padding: 10px 12px;
+    border: 1px solid #cfc8bc;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
     box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.inputs button{
-    background-color: #527FAE;
-    color: #fff;
+.register-field input:focus {
+    border-color: var(--sift-blue);
+    box-shadow: 0 0 0 3px rgba(82, 127, 174, 0.2);
+}
+
+.register-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.register-password-wrap input {
+    padding-right: 40px;
+}
+
+.register-password-toggle {
+    position: absolute;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: none;
     border: none;
-    border-radius: 5px;
-    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--sift-muted);
     cursor: pointer;
 }
 
-.login-link{
+.register-password-toggle:hover {
+    color: var(--sift-navy);
+    background-color: rgba(23, 47, 77, 0.08);
+}
+
+.field-hint {
+    font-size: 12px;
+    color: var(--sift-muted);
+}
+
+.register-submit-btn {
+    background-color: var(--sift-blue);
+    color: var(--sift-cream);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 11px 16px;
+    margin-top: 4px;
     font-size: 15px;
-    font-weight: 700;
-    color: #172F4D;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
-.login-link a{
-    color: #172F4D;
+.register-submit-btn:hover:not(:disabled) {
+    background-color: var(--sift-blue-dark);
 }
 
-.registration-form h2,
-.registration-form,
-.login-link {
+.register-submit-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.register-error {
     margin: 0;
+    background-color: var(--sift-danger-bg);
+    color: var(--sift-danger);
+    border: 1px solid var(--sift-danger-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.login-link {
+    margin: 2px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--sift-navy);
+}
+
+.login-link a {
+    color: var(--sift-blue-dark);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.login-link a:hover {
+    text-decoration: underline;
 }
