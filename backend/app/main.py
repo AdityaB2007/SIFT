@@ -272,7 +272,7 @@ def login_user_endpoint(credentials: UserLogin):
     if user is None:
         raise HTTPException(
             status_code=401,
-            detail="Error: Invalid username/email or password."
+            detail="Invalid username/email or password.",
         )
     access_token = create_access_token(user.id)
     return TokenResponse(access_token=access_token, user=user)
@@ -287,25 +287,25 @@ def update_user_profile_endpoint(update: UserProfileUpdate, current_user: UserRe
     if update.username is None and update.email is None:
         raise HTTPException(
             status_code=400,
-            detail="Provide at least a username or an email address to update."
+            detail="Provide at least a username or an email address to update.",
         )
-    if update.username is not None and not update.username.strip(): # possible edge case (blank or whitespace-only names)
+    if update.username is not None and not update.username.strip():  # possible edge case (blank or whitespace-only names)
         raise HTTPException(
             status_code=400,
-            detail="Username cannot be blank. Please enter a valid username."
+            detail="Username cannot be blank. Please enter a valid username.",
         )
     try:
         updated_user = update_user_profile(current_user.id, update)
-    except UniqueViolation: # do not allow duplicate usernames or email addresses
+    except UniqueViolation:  # do not allow duplicate usernames or email addresses
         raise HTTPException(
             status_code=409,
-            detail="Error: This username or email is already taken."
+            detail="This username or email is already taken.",
         )
     # check for nonexistent users
     if updated_user is None:
         raise HTTPException(
             status_code=404,
-            detail="Error: User not found."
+            detail="User not found.",
         )
     return updated_user
 
@@ -315,9 +315,9 @@ def update_user_password_endpoint(payload: PasswordChange, current_user: UserRes
     if not updated:
         raise HTTPException(
             status_code=401,
-            detail="Error: Current password is incorrect."
+            detail="Current password is incorrect.",
         )
-    return {"message": "Success! Password was updated."}
+    return {"message": "Password updated successfully."}
 
 # quick note endpoints
 @app.post("/workspaces/{workspace_id}/quick-notes", response_model=QuickNote, status_code=201)
