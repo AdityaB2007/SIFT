@@ -32,7 +32,15 @@ from backend.app.users import (
     update_user_password
 )
 
-from backend.app.media import save_media, get_media, get_all_media, delete_media
+from backend.app.media import (
+    MAX_MEDIA_SIZE_BYTES,
+    classify_media_type,
+    delete_media,
+    get_all_media,
+    get_media,
+    sanitize_filename,
+    save_media,
+)
 from backend.app.ocr import extract_text
 from backend.app.quick_notes import (
     QuickNote,
@@ -108,68 +116,80 @@ def health_check():
 
 # media endpoints
 @app.post("/media", response_model=Media, status_code=201)
-async def upload_media_endpoint(file: UploadFile = File(...)):
-    filename = file.filename or "unnamed"
-    content_type = file.content_type or "application/octet-stream"
-    if content_type.startswith("image/"):
-        media_type = "image"
-    elif content_type in (
-        "application/pdf",
-        "text/plain",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ):
-        media_type = "document"
-    else:
-        raise HTTPException(status_code=415, detail="Unsupported file type")
-    file_data = await file.read()
+async def upload_media_endpoint(
+    file: UploadFile = File(...),
+    _current_user: UserResponse = Depends(get_current_user),
+):
+    filename = sanitize_filename(file.filename)
+    content_type = (file.content_type or "application/octet-stream").split(";", 1)[0].strip().lower()
+    media_type = classify_media_type(content_type)
+    if media_type is None:
+        await file.close()
+        raise HTTPException(status_code=415, detail="Unsupported file type.")
     try:
-        return save_media(
-            media_type=media_type,
-            filename=filename,
-            content_type=content_type,
-            file_data=file_data,
-        )
+        file_data = await file.read(MAX_MEDIA_SIZE_BYTES + 1)
     finally:
         await file.close()
+    if not file_data:
+        raise HTTPException(status_code=400, detail="Uploaded file cannot be empty.")
+    if len(file_data) > MAX_MEDIA_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds the 15 MB upload limit.")
+    return save_media(
+        media_type=media_type,
+        filename=filename,
+        content_type=content_type,
+        file_data=file_data,
+    )
 
 @app.get("/media", response_model=list[Media])
-def get_all_media_endpoint():
+def get_all_media_endpoint(_current_user: UserResponse = Depends(get_current_user)):
     return get_all_media()
 
 @app.get("/media/{media_id}")
 def get_media_endpoint(media_id: UUID):
     media = get_media(media_id)
     if media is None:
-        raise HTTPException(status_code=404, detail="Media not found")
+        raise HTTPException(status_code=404, detail="Media not found.")
     return Response(
         content=media.file_data,
         media_type=media.content_type,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=3600",
+        },
     )
 
 @app.delete("/media/{media_id}")
-def delete_media_endpoint(media_id: UUID, current_user: UserResponse = Depends(get_current_user)):
+def delete_media_endpoint(media_id: UUID, _current_user: UserResponse = Depends(get_current_user)):
     deleted = delete_media(media_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Warning: Media not found.")
+        raise HTTPException(status_code=404, detail="Media not found.")
     return {"message": "Media deleted successfully."}
 
 # ocr endpoint
 @app.post("/media/{media_id}/ocr")
-async def extract_text_endpoint(media_id: UUID):
+async def extract_text_endpoint(
+    media_id: UUID,
+    _current_user: UserResponse = Depends(get_current_user),
+):
     media = get_media(media_id)
     if media is None:
-        raise HTTPException(status_code=404, detail="Error: Media not found.")
-    if not (media.content_type.startswith("image/") or media.content_type == "application/pdf"):
-        raise HTTPException(status_code=415, detail="Warning: OCR is only supported for images and PDFs. Please choose an appropriate file and try again.")
+        raise HTTPException(status_code=404, detail="Media not found.")
+    content_type = media.content_type.split(";", 1)[0].strip().lower()
+    if not (content_type.startswith("image/") or content_type == "application/pdf"):
+        raise HTTPException(
+            status_code=415,
+            detail="OCR is only supported for images and PDFs. Please choose an appropriate file and try again.",
+        )
     extracted_text = await extract_text(
         file_data=media.file_data,
-        filename=media.filename
+        filename=media.filename,
+        content_type=media.content_type,
     )
     return {
         "media_id": str(media_id),
         "filename": media.filename,
-        "extracted_text": extracted_text
+        "extracted_text": extracted_text,
     }
 
 # workspace endpoints

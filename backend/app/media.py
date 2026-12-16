@@ -7,6 +7,42 @@ from backend.app.schemas import Media
 
 MediaType = Literal["image", "document"]
 
+MAX_MEDIA_SIZE_BYTES = 15 * 1024 * 1024
+ALLOWED_DOCUMENT_TYPES = frozenset(
+    {
+        "application/pdf",
+        "text/plain",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }
+)
+
+
+def sanitize_filename(filename: str | None) -> str:
+    if not filename:
+        return "unnamed"
+    base = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    cleaned = "".join(ch for ch in base if ord(ch) >= 32 and ord(ch) != 127).strip()
+    if not cleaned or cleaned in {".", ".."}:
+        return "unnamed"
+    if len(cleaned) > 255:
+        if "." in cleaned[1:]:
+            stem, ext = cleaned.rsplit(".", 1)
+            ext = f".{ext[:32]}"
+            cleaned = f"{stem[: 255 - len(ext)]}{ext}"
+        else:
+            cleaned = cleaned[:255]
+    return cleaned
+
+
+def classify_media_type(content_type: str | None) -> MediaType | None:
+    normalized = (content_type or "").split(";", 1)[0].strip().lower()
+    if normalized.startswith("image/"):
+        return "image"
+    if normalized in ALLOWED_DOCUMENT_TYPES:
+        return "document"
+    return None
+
 
 @dataclass(frozen=True)
 class StoredMedia:
