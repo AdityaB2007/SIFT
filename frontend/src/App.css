@@ -3,6 +3,12 @@
   flex: 1;
 }
 
+@media (max-width: 768px) {
+  .app-body {
+    flex-direction: column;
+  }
+}
+
 .app-main{
   flex: 1;
   min-width: 0;

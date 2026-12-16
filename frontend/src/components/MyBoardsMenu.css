@@ -1,59 +1,63 @@
-/*formating for the myboards page*/
+/*formatting for the myboards sidebar*/
 .my-boards-menu {
-    width: 200px;
-    background-color: #527FAE;
-    padding-bottom: 24px;
+    width: 215px;
+    flex-shrink: 0;
+    background-color: var(--sift-blue);
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
     box-sizing: border-box;
     min-height: calc(100vh - var(--navbar-height));
-    padding: 24px 16px;
+    padding: 24px 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.my-boards-menu button {
+.my-boards-create-btn {
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     text-align: left;
-    padding: 10px 12px;
-    background: none;
-    border: none;
-    border-radius: 6px;
-    color: #F7F3ED;
+    padding: 11px 12px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: var(--radius-sm);
+    color: var(--sift-cream);
     font: inherit;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-}
-
-.my-boards-menu button:hover {
-    background-color: rgba(255, 255, 255, 0.15);
-}
-
-.my-boards-menu p {
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0;
-    color: #F7F3ED;
-    border-radius: 6px;
     transition: background-color 0.15s ease;
 }
 
-.my-boards-menu a {
-    text-decoration: none;
-    color: #F7F3ED;
-    border-radius: 6px;
-    padding: 10px 12px;
-    transition: background-color 0.15s ease;
+.my-boards-create-btn:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.24);
 }
 
-.my-boards-menu a:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+.my-boards-create-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
 }
 
 .my-boards-menu-error {
-    color: #fee2e2;
+    color: var(--sift-danger-bg);
     font-size: 13px;
-    padding: 0 12px;
+    padding: 0 6px;
     margin: 0;
+}
+
+@media (max-width: 768px) {
+    .my-boards-menu {
+        width: 100%;
+        min-height: auto;
+        padding: 12px 16px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .my-boards-create-btn {
+        width: auto;
+    }
 }

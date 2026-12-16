@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Modal } from '../components/Modal';
 import { useAuth } from '../context/useAuth';
-import { API_BASE_URL } from '../lib/api';
+import { API_BASE_URL, extractErrorMessage } from '../lib/api';
 import './Home.css';
 
 type WorkspaceSummary = {
@@ -9,156 +11,501 @@ type WorkspaceSummary = {
   name: string;
 };
 
-export function Home(){
+export function Home() {
   const navigate = useNavigate();
   const { token } = useAuth();
 
-  // states
+  // board list states
   const [boards, setBoards] = useState<WorkspaceSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => Boolean(token));
+  const [error, setError] = useState<string | null>(null);
+  const [reloadCount, setReloadCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // create modal states
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createName, setCreateName] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [error, setError] = useState<string|null>(null);
+
+  // rename modal states
+  const [renamingBoard, setRenamingBoard] = useState<WorkspaceSummary | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [isRenaming, setIsRenaming] = useState(false);
+
+  // delete modal states
+  const [deletingBoard, setDeletingBoard] = useState<WorkspaceSummary | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // load workspaces when auth token becomes available
-  // in other words, load only upon sign in
   useEffect(() => {
-    if(!token) {
-      setIsLoading(false);
+    if (!token) {
       return;
     }
 
-    let isMounted = true;
-    const fetchBoards = async () => {
-      setIsLoading(true);
-      setError(null);
+    const controller = new AbortController();
 
-      try{
+    const fetchBoards = async () => {
+      try {
         const response = await fetch(`${API_BASE_URL}/workspaces`, {
-          method: "GET",
+          method: 'GET',
           headers: {
             Authorization: `Bearer ${token}`,
           },
+          signal: controller.signal,
         });
 
-        if(!response.ok){
-          throw new Error(`Failed to load boards (${response.status})`);
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(
+            extractErrorMessage(data, `Failed to load boards (${response.status}).`)
+          );
         }
 
-        const data: WorkspaceSummary[] = await response.json();
-        // avoid setting states if the components are not mounted in the middle of request
-        if (isMounted) {
-          setBoards(data);
-        }
-      } catch (e) {
-        if(isMounted) {
-          setError(e instanceof Error ? e.message : "Error: Failed to load boards. Please try again later.");
-        }
+        setBoards(Array.isArray(data) ? data : []);
+        setError(null);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Failed to load boards. Please try again later.'
+        );
       } finally {
-        if (isMounted){
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
     };
+
     fetchBoards();
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
-  }, [token]);
+  }, [token, reloadCount]);
 
-  // ask user for a name, also open newly created workspace boards
-  const handleCreateFirstBoard = async() => {
-    if (!token || isCreating){
-      return;
-    }
+  const filteredBoards = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return boards;
+    return boards.filter((board) => board.name.toLowerCase().includes(query));
+  }, [boards, searchQuery]);
 
-    const name = window.prompt("Please name your new board:");
-    if (!name || !name.trim()){
-      return;
-    }
-    setIsCreating(true);
+  const handleRetry = () => {
+    if (!token) return;
+    setIsLoading(true);
     setError(null);
+    setReloadCount((count) => count + 1);
+  };
+
+  const openCreateModal = () => {
+    setCreateName('');
+    setCreateError(null);
+    setIsCreateOpen(true);
+  };
+
+  const handleCreateSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token || isCreating) return;
+
+    const trimmed = createName.trim();
+    if (!trimmed) {
+      setCreateError('Board name cannot be blank.');
+      return;
+    }
+
+    setIsCreating(true);
+    setCreateError(null);
 
     try {
       const response = await fetch(`${API_BASE_URL}/workspaces`, {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: trimmed }),
       });
-      if (!response.ok){
-        throw new Error(`Error: Failed to create board. (${response.status})`);
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          extractErrorMessage(data, `Failed to create board (${response.status}).`)
+        );
       }
 
-      const created: WorkspaceSummary = await response.json();
-      setBoards((prev) => [...prev, created]);
+      const created: WorkspaceSummary = data;
+      setBoards((prev) => [created, ...prev]);
+      setIsCreateOpen(false);
       navigate(`/workspace/${created.id}`);
-    } catch (e){
-      setError(e instanceof Error ? e.message: "Error: Failed to create board. Please try again later.");
+    } catch (err) {
+      setCreateError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to create board. Please try again later.'
+      );
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleDeleteBoard = async (boardId: string, boardName: string) => {
-    if (!token) {
-      return; // cant do anything if no user is logged in
-    }
+  const openRenameModal = (board: WorkspaceSummary) => {
+    setRenamingBoard(board);
+    setRenameValue(board.name);
+    setRenameError(null);
+  };
 
-    const confirmed = window.confirm(`Delete "${boardName}"? This action cannot be undone.`);
-    if(!confirmed){
+  const handleRenameSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token || !renamingBoard || isRenaming) return;
+
+    const trimmed = renameValue.trim();
+    if (!trimmed) {
+      setRenameError('Board name cannot be blank.');
       return;
     }
-    setError(null);
+
+    if (trimmed === renamingBoard.name) {
+      setRenamingBoard(null);
+      return;
+    }
+
+    setIsRenaming(true);
+    setRenameError(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/workspaces/${boardId}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/workspaces/${renamingBoard.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ name: trimmed }),
+        }
+      );
 
+      const data = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(`Failed to delete board (${response.status})`);
+        throw new Error(
+          extractErrorMessage(data, `Failed to rename board (${response.status}).`)
+        );
       }
-      setBoards((prev) => prev.filter((board) => board.id !== boardId));
-    } catch (e) {
-      setError(e instanceof Error ? e.message: "Error: Failed to delete this board. Please try again later.");
+
+      const updated: WorkspaceSummary = data;
+      setBoards((prev) =>
+        prev.map((board) => (board.id === updated.id ? updated : board))
+      );
+      setRenamingBoard(null);
+    } catch (err) {
+      setRenameError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to rename board. Please try again later.'
+      );
+    } finally {
+      setIsRenaming(false);
     }
   };
 
+  const openDeleteModal = (board: WorkspaceSummary) => {
+    setDeletingBoard(board);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!token || !deletingBoard || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/workspaces/${deletingBoard.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          extractErrorMessage(data, `Failed to delete board (${response.status}).`)
+        );
+      }
+
+      const deletedId = deletingBoard.id;
+      setBoards((prev) => prev.filter((board) => board.id !== deletedId));
+      setDeletingBoard(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to delete this board. Please try again later.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const effectiveLoading = token ? isLoading : false;
+
   return (
     <div className="Signed-In-Home">
-      <main className="boards-area">
-        {isLoading ? (
-          <p className="boards-status">Loading boards, please wait...</p>
-        ) : error ? (
-          <p className="boards-error" role="alert">{error}</p>
-        ) : boards.length === 0 ? (
-          <div className="boards-empty">
-            <p>No boards yet. Please check again later.</p>
-            <button type="button" className="first-board-btn" onClick={handleCreateFirstBoard} disabled={isCreating}>
-              {isCreating ? "Creating board, please wait..." : "Create Your First Board"}
-            </button>
-          </div>
-        ) : (
-          <div className="board-grid">
-            {boards.map((board) => (
-              <div key={board.id} className="board-card-wrap">
-                <button type="button" className="board-card" onClick={() => navigate(`/workspace/${board.id}`)}>
-                  {board.name}
-                </button>
-                <button type="button" className="board-delete-btn" onClick={() => handleDeleteBoard(board.id, board.name)}>
-                  Delete Board
+      <section className="boards-area" aria-label="My Boards">
+        <div className="boards-shell">
+          <header className="boards-header">
+            <div className="boards-title-group">
+              <h1>My Boards</h1>
+              {!effectiveLoading && !error && (
+                <span className="boards-count-pill">
+                  {boards.length} {boards.length === 1 ? 'board' : 'boards'}
+                </span>
+              )}
+            </div>
+
+            {!effectiveLoading && !error && boards.length > 0 && (
+              <div className="boards-controls">
+                <div className="boards-search-wrap">
+                  <Search size={16} className="boards-search-icon" aria-hidden="true" />
+                  <input
+                    type="search"
+                    className="boards-search-input"
+                    placeholder="Filter boards..."
+                    aria-label="Filter boards"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="sift-btn-primary"
+                  onClick={openCreateModal}
+                >
+                  <Plus size={16} />
+                  <span>New Board</span>
                 </button>
               </div>
-            ))}
+            )}
+          </header>
+
+          {effectiveLoading ? (
+            <div className="boards-status-card" role="status" aria-live="polite">
+              <span className="sift-spinner" aria-hidden="true" />
+              <span>Loading your boards...</span>
+            </div>
+          ) : error ? (
+            <div className="boards-error-card" role="alert">
+              <p className="boards-error-text">{error}</p>
+              <button
+                type="button"
+                className="sift-btn-primary"
+                onClick={handleRetry}
+              >
+                Try Again
+              </button>
+            </div>
+          ) : boards.length === 0 ? (
+            <div className="boards-empty">
+              <h2>No boards yet</h2>
+              <p>
+                Create your first corkboard workspace to start organizing notes,
+                images, and PDFs.
+              </p>
+              <button
+                type="button"
+                className="first-board-btn"
+                onClick={openCreateModal}
+              >
+                <Plus size={18} />
+                <span>Create Your First Board</span>
+              </button>
+            </div>
+          ) : filteredBoards.length === 0 ? (
+            <div className="boards-empty">
+              <p>No boards match &ldquo;{searchQuery.trim()}&rdquo;.</p>
+              <button
+                type="button"
+                className="sift-btn-secondary"
+                onClick={() => setSearchQuery('')}
+              >
+                Clear Filter
+              </button>
+            </div>
+          ) : (
+            <div className="board-grid">
+              {filteredBoards.map((board) => (
+                <article key={board.id} className="board-card-wrap">
+                  <button
+                    type="button"
+                    className="board-card"
+                    onClick={() => navigate(`/workspace/${board.id}`)}
+                  >
+                    <span className="board-card-accent" aria-hidden="true" />
+                    <span className="board-card-title">{board.name}</span>
+                    <span className="board-card-hint">Open workspace →</span>
+                  </button>
+
+                  <div className="board-card-actions">
+                    <button
+                      type="button"
+                      className="board-action-btn"
+                      onClick={() => openRenameModal(board)}
+                      aria-label={`Rename ${board.name}`}
+                    >
+                      <Pencil size={14} />
+                      <span>Rename</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="board-delete-btn"
+                      onClick={() => openDeleteModal(board)}
+                      aria-label={`Delete ${board.name}`}
+                    >
+                      <Trash2 size={14} />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <Modal
+        isOpen={isCreateOpen}
+        title="Create New Board"
+        onClose={() => {
+          if (!isCreating) setIsCreateOpen(false);
+        }}
+      >
+        <form className="sift-modal-form" onSubmit={handleCreateSubmit}>
+          <label className="sift-modal-label">
+            Board Name
+            <input
+              type="text"
+              className="sift-modal-input"
+              placeholder="e.g., Study Guide"
+              maxLength={120}
+              autoFocus
+              required
+              value={createName}
+              onChange={(e) => setCreateName(e.target.value)}
+            />
+          </label>
+          {createError && (
+            <p className="sift-modal-error" role="alert">
+              {createError}
+            </p>
+          )}
+          <div className="sift-modal-actions">
+            <button
+              type="button"
+              className="sift-btn-secondary"
+              onClick={() => setIsCreateOpen(false)}
+              disabled={isCreating}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="sift-btn-primary"
+              disabled={isCreating}
+            >
+              {isCreating ? 'Creating...' : 'Create Board'}
+            </button>
           </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={renamingBoard !== null}
+        title="Rename Board"
+        onClose={() => {
+          if (!isRenaming) setRenamingBoard(null);
+        }}
+      >
+        <form className="sift-modal-form" onSubmit={handleRenameSubmit}>
+          <label className="sift-modal-label">
+            New Board Name
+            <input
+              type="text"
+              className="sift-modal-input"
+              maxLength={120}
+              autoFocus
+              required
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+            />
+          </label>
+          {renameError && (
+            <p className="sift-modal-error" role="alert">
+              {renameError}
+            </p>
+          )}
+          <div className="sift-modal-actions">
+            <button
+              type="button"
+              className="sift-btn-secondary"
+              onClick={() => setRenamingBoard(null)}
+              disabled={isRenaming}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="sift-btn-primary"
+              disabled={isRenaming}
+            >
+              {isRenaming ? 'Saving...' : 'Save Name'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={deletingBoard !== null}
+        title="Delete Board"
+        onClose={() => {
+          if (!isDeleting) setDeletingBoard(null);
+        }}
+      >
+        <p className="sift-modal-text">
+          Are you sure you want to delete{' '}
+          <strong>&ldquo;{deletingBoard?.name}&rdquo;</strong>? All pins,
+          drawings, and Quick Notes in this board will be permanently removed.
+        </p>
+        {deleteError && (
+          <p className="sift-modal-error" role="alert">
+            {deleteError}
+          </p>
         )}
-      </main>
+        <div className="sift-modal-actions">
+          <button
+            type="button"
+            className="sift-btn-secondary"
+            onClick={() => setDeletingBoard(null)}
+            disabled={isDeleting}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="sift-btn-danger"
+            onClick={handleConfirmDelete}
+            disabled={isDeleting}
+          >
+            {isDeleting ? 'Deleting...' : 'Delete Board'}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
