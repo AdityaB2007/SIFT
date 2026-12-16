@@ -1,16 +1,7 @@
-from backend.app.database import get_db_connection
-from pydantic import BaseModel
 from uuid import UUID
 
-class QuickNote(BaseModel):
-    id: int
-    text: str
-
-class QuickNoteCreate(BaseModel):
-    text: str
-
-class QuickNoteUpdate(BaseModel):
-    text: str
+from backend.app.database import get_db_connection
+from backend.app.schemas import QuickNote, QuickNoteCreate, QuickNoteUpdate
 
 def create_quick_note(workspace_id: UUID, user_id: UUID, text: str) -> QuickNote | None:
     with get_db_connection() as connection:

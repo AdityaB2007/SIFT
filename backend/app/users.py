@@ -1,30 +1,17 @@
-from pydantic import BaseModel, EmailStr, Field
 from uuid import UUID
-from backend.app.database import get_db_connection
-from backend.app.schemas import UserCreate
+
 from pwdlib import PasswordHash
 
+from backend.app.database import get_db_connection
+from backend.app.schemas import (
+    PasswordChange,
+    UserCreate,
+    UserLogin,
+    UserProfileUpdate,
+    UserResponse,
+)
+
 password_hasher = PasswordHash.recommended()
-
-# this model represents the data the user sends when logging in
-class UserLogin(BaseModel):
-    identifier: str
-    password: str
-
-# this model represents the secure information sent back
-# IMPORTANT: this information does not include password_hash
-class UserResponse(BaseModel):
-    id: UUID
-    username: str
-    email: str
-
-class UserProfileUpdate(BaseModel):
-    username: str | None = None
-    email: EmailStr | None = None
-
-class PasswordChange(BaseModel):
-    curr_password: str
-    new_password: str = Field(min_length=1)
 
 def hash_password(password: str) -> str:
     return password_hasher.hash(password)
