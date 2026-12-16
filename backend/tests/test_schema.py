@@ -1,7 +1,21 @@
+import math
 from uuid import UUID
+
 import pytest
 from pydantic import ValidationError
-from backend.app.schemas import Media, Pin, Workspace, StrokeCreate
+
+from backend.app.schemas import (
+    Media,
+    Pin,
+    PinCreate,
+    Point,
+    QuickNoteCreate,
+    StrokeCreate,
+    UserCreate,
+    Workspace,
+    WorkspaceCreate,
+    WorkspaceUpdate,
+)
 
 #fixed UUID for testing
 MEDIA_ID = UUID("11111111-1111-4111-8111-111111111111")
@@ -70,3 +84,76 @@ def test_stroke_requires_at_least_two_points():
         StrokeCreate(
             points=[{"x": 0, "y": 0}],
         )
+
+
+def test_user_create_normalizes_email_and_trims_username():
+    user = UserCreate(
+        username="  alice_1  ",
+        email="  Alice@Example.COM ",
+        password="password123",
+    )
+    assert user.username == "alice_1"
+    assert user.email == "alice@example.com"
+
+
+@pytest.mark.parametrize("username", ["", "   ", "a", "a\nb"])
+def test_user_create_rejects_invalid_username(username):
+    with pytest.raises(ValidationError):
+        UserCreate(
+            username=username,
+            email="alice@example.com",
+            password="password123",
+        )
+
+
+def test_user_create_rejects_short_password():
+    with pytest.raises(ValidationError):
+        UserCreate(
+            username="alice",
+            email="alice@example.com",
+            password="short",
+        )
+
+
+def test_workspace_name_trims_and_enforces_bounds():
+    created = WorkspaceCreate(name="  Study Board  ")
+    assert created.name == "Study Board"
+
+    with pytest.raises(ValidationError):
+        WorkspaceCreate(name="   ")
+
+    with pytest.raises(ValidationError):
+        WorkspaceUpdate(name="x" * 121)
+
+
+@pytest.mark.parametrize("bad_value", [math.nan, math.inf, -math.inf])
+def test_point_and_pin_reject_non_finite_numbers(bad_value):
+    with pytest.raises(ValidationError):
+        Point(x=bad_value, y=0)
+
+    with pytest.raises(ValidationError):
+        PinCreate(
+            item_type="note",
+            x=0,
+            y=bad_value,
+            note_content="Valid note",
+        )
+
+
+@pytest.mark.parametrize("width,height", [(0, 100), (100, -1), (10001, 100)])
+def test_pin_rejects_invalid_dimensions(width, height):
+    with pytest.raises(ValidationError):
+        PinCreate(
+            item_type="note",
+            note_content="Note",
+            width=width,
+            height=height,
+        )
+
+
+def test_quick_note_create_allows_empty_and_rejects_oversized():
+    empty_note = QuickNoteCreate()
+    assert empty_note.text == ""
+
+    with pytest.raises(ValidationError):
+        QuickNoteCreate(text="a" * 5001)
