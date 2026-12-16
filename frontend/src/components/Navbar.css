@@ -1,5 +1,5 @@
 /*the actual blue bar across the top*/
-.site-navbar{
+.site-navbar {
     width: 100%;
     height: var(--navbar-height);
     flex-shrink: 0;
@@ -9,46 +9,118 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #527FAE;
+    gap: 12px;
+    background-color: var(--sift-blue);
     position: relative;
     z-index: 100;
 }
 
 /*formatting for items along the left and right sides*/
-.site-navbar-left, .site-navbar-right{
+.site-navbar-left,
+.site-navbar-right {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 20px;
+    min-width: 0;
 }
 
 /*font stuff for navbar*/
-.site-navbar a{
-    color: #F7F3ED;
+.site-navbar a {
+    color: var(--sift-cream);
     font-weight: 600;
     font-size: 16px;
     text-decoration: none;
+    white-space: nowrap;
+}
+
+.site-navbar-link {
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.site-navbar-link:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.site-navbar-link.is-active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.site-navbar-cta {
+    background-color: rgba(247, 243, 237, 0.18);
+    border: 1px solid rgba(247, 243, 237, 0.45);
 }
 
 /*the formatting for the welcome user message within My Boards*/
-.site-navbar-welcome{
-    color: #F7F3ED;
+.site-navbar-welcome {
+    color: var(--sift-cream);
     font-weight: 600;
-    font-size: 20px;
+    font-size: 19px;
     text-decoration: none;
-}
-
-.site-navbar a:hover {
-    opacity: 0.85;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /*the logo formatting*/
-.sift_logo{
+.sift_logo {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
 }
 
-.sift_logo img{
+.sift_logo img {
     display: block;
-    height: 57px;
+    height: 55px;
     width: auto;
+}
+
+.profile-menu-header {
+    padding: 6px 10px 8px;
+    border-bottom: 1px solid #dfd8cd;
+    margin-bottom: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.profile-menu-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sift-muted);
+    font-weight: 600;
+}
+
+.profile-menu-username {
+    font-size: 14px;
+    color: var(--sift-navy);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .site-navbar {
+        padding: 0 14px;
+    }
+
+    .site-navbar-left,
+    .site-navbar-right {
+        gap: 10px;
+    }
+
+    .sift_logo img {
+        height: 44px;
+    }
+
+    .site-navbar-welcome {
+        font-size: 15px;
+        max-width: 150px;
+    }
+
+    .site-navbar a {
+        font-size: 14px;
+    }
 }

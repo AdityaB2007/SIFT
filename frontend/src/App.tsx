@@ -1,5 +1,5 @@
 import './App.css';
-import { HashRouter as Router, Route, Routes } from 'react-router-dom';
+import { HashRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
 
 import { Workspace } from './pages/Workspace';
 import { Home } from './pages/Home';
@@ -31,6 +31,7 @@ function App() {
             <Route path="/workspace/:workspaceId" element={<Workspace />} /> {/*allows passing psql workspace id into the url*/}
             <Route path="/settings" element={<Settings />} />
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </Router>

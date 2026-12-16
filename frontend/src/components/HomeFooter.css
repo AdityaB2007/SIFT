@@ -1,22 +1,20 @@
 /* What makes the footer pretty. */
 .HomeFooter {
-  background-color: #527FAE;
+  background-color: var(--sift-blue);
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 16px 20px;
   margin-top: auto;
   width: 100%;
-  height: 50px;
+  min-height: 50px;
   box-sizing: border-box;
 }
 
-.HomeFooter h3 {
-    display: flex;
-    align-items: center;
-    font-size: 14px;
-    font-weight: 500;
-    color: #F7F3ED;
-    text-decoration: none;
-    gap: 8px;
+.HomeFooter p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sift-cream);
+  text-align: center;
 }

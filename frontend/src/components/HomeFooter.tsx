@@ -1,11 +1,10 @@
-import "./HomeFooter.css"
+import "./HomeFooter.css";
 
-{/* Literally just the footer for the main homepage, not much to see here. */}
-
+/* Footer for the public landing page. */
 export function HomeFooter() {
-    return (
-        <div className="HomeFooter">
-            <h3>© 2026 SIFT made by Team 12. All rights reserved.</h3>
-        </div>
-    ) 
+  return (
+    <footer className="HomeFooter">
+      <p>© 2026 SIFT made by Team 12. All rights reserved.</p>
+    </footer>
+  );
 }
